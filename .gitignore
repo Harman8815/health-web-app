@@ -1,5 +1,3 @@
-@'
-
 # Environment
 .env
 .env.*
@@ -9,9 +7,16 @@
 node_modules/
 .next/
 
-# Java
-**/target/
-*.class
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.venv/
+venv/
+env/
+db.sqlite3
+*.log
 
 # IDE
 .idea/
@@ -20,4 +25,3 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
-'@ | Add-Content .gitignore
