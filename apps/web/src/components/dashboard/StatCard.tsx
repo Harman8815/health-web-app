@@ -69,7 +69,7 @@ const stats: StatCardProps[] = [
   },
 ];
 
-export default function StatCards() {
+export function StatCards() {
   return (
     <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => (
