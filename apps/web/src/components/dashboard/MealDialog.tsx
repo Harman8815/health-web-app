@@ -6,7 +6,7 @@ import { Plus, X } from "lucide-react";
 import Dialog from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { MealEntry, MealType, Food } from "@/types/index";
+import { MealEntry, MealType, Food, PRICE_TAGS } from "@/types/index";
 
 interface MealDialogProps {
   open: boolean;
@@ -35,8 +35,8 @@ export default function MealDialog({
       ? foods.find((f) => f.id === editingEntry.foodId) ?? null
       : null,
   );
-  const [quantity, setQuantity] = useState<string>(
-    editingEntry ? String(editingEntry.quantity) : "1",
+  const [quantity, setQuantity] = useState<number>(
+    editingEntry ? Math.round(editingEntry.quantity) : 1,
   );
   const [servingSize, setServingSize] = useState<string>(
     editingEntry ? String(editingEntry.servingSize) : "",
@@ -47,33 +47,53 @@ export default function MealDialog({
   const [date, setDate] = useState<string>(
     editingEntry ? editingEntry.date : new Date().toISOString().split("T")[0],
   );
+  const [priceTag, setPriceTag] = useState<string | undefined>(
+    editingEntry?.priceTag,
+  );
+  const [customPrice, setCustomPrice] = useState<string | undefined>(
+    editingEntry?.price ? String(editingEntry.price) : "",
+  );
 
   const isEditMode = !!editingEntry;
 
-  const handleSave = () => {
-    if (!selectedFood || !quantity || !servingSize) return;
+  const incrementQuantity = () => setQuantity((q) => q + 1);
+  const decrementQuantity = () => setQuantity((q) => Math.max(1, q - 1));
 
-    const qty = parseFloat(quantity);
+  const handleSave = () => {
+    if (!selectedFood || !servingSize) return;
+
     const serving = parseFloat(servingSize);
-    const calories = Math.round((selectedFood.calories / selectedFood.servingSize) * serving * qty);
+    const price = customPrice ? parseFloat(customPrice) : undefined;
+    const calories = Math.round(
+      (selectedFood.calories / selectedFood.servingSize) * serving * quantity,
+    );
 
     onSave({
       foodId: selectedFood.id,
       foodName: selectedFood.name,
-      quantity: qty,
+      quantity,
       servingSize: serving,
       servingUnit: selectedFood.servingUnit,
       mealType,
       date,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
       calories,
+      price,
+      priceTag,
     });
 
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={isEditMode ? "Edit Meal" : "Log New Meal"}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditMode ? "Edit Meal" : "Log New Meal"}
+    >
       <div className="space-y-5">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Food</label>
@@ -97,29 +117,49 @@ export default function MealDialog({
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Quantity</label>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700">Quantity</label>
+          <div className="flex items-center gap-2 w-full">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={decrementQuantity}
+              className="w-10 justify-center"
+            >
+              −
+            </Button>
             <input
               type="number"
+              readOnly
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              min="0.1"
-              step="0.1"
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
+              min="1"
+              step="1"
+              className="w-16 rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm text-center focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
             />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={incrementQuantity}
+              className="w-10 justify-center"
+            >
+              +
+            </Button>
+            <span className="ml-auto text-xs text-gray-500">whole units</span>
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Serving Size ({selectedFood?.servingUnit ?? "g"})</label>
-            <input
-              type="number"
-              value={servingSize}
-              onChange={(e) => setServingSize(e.target.value)}
-              min="0.1"
-              step="0.1"
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
-            />
-          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700">
+            Serving Size ({selectedFood?.servingUnit ?? "g"})
+          </label>
+          <input
+            type="number"
+            value={servingSize}
+            onChange={(e) => setServingSize(e.target.value)}
+            min="0.1"
+            step="0.1"
+            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
+          />
         </div>
 
         <div className="space-y-2">
@@ -144,6 +184,61 @@ export default function MealDialog({
         </div>
 
         <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700">Price Tag</label>
+          <div className="flex flex-wrap gap-2">
+            {PRICE_TAGS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => {
+                  setPriceTag(tag);
+                  setCustomPrice(undefined);
+                }}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg border text-sm transition-colors",
+                  priceTag === tag
+                    ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                    : "border-gray-200 text-gray-600 hover:bg-gray-50",
+                )}
+              >
+                {tag}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setPriceTag("Custom");
+                setCustomPrice("");
+              }}
+              className={cn(
+                "px-3 py-1.5 rounded-lg border text-sm transition-colors",
+                priceTag === "Custom"
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                  : "border-gray-200 text-gray-600 hover:bg-gray-50",
+              )}
+            >
+              Custom
+            </button>
+          </div>
+          {priceTag === "Custom" && (
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-gray-500">
+                Custom Price
+              </label>
+              <input
+                type="number"
+                value={customPrice ?? ""}
+                onChange={(e) => setCustomPrice(e.target.value || undefined)}
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Date</label>
           <input
             type="date"
@@ -160,7 +255,7 @@ export default function MealDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!selectedFood || !quantity || !servingSize}>
+          <Button onClick={handleSave} disabled={!selectedFood || !servingSize}>
             {isEditMode ? "Save Changes" : <><Plus size={18} className="mr-2" />Log Meal</>}
           </Button>
         </div>

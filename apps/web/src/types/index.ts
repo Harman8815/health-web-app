@@ -67,7 +67,11 @@ export interface MealEntry {
   date: string;
   time: string;
   calories: number;
+  price?: number;
+  priceTag?: string;
 }
+
+export const PRICE_TAGS = ["Budget", "Standard", "Premium"];
 
 export interface MealLog {
   date: string;
