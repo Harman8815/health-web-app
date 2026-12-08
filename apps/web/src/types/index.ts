@@ -40,3 +40,36 @@ export interface StatCardData {
   unit: string;
   note: string;
 }
+
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+
+export interface Food {
+  id: string;
+  name: string;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  category: string;
+  icon: string;
+}
+
+export interface MealEntry {
+  id: string;
+  foodId: string;
+  foodName: string;
+  quantity: number;
+  servingSize: number;
+  servingUnit: string;
+  mealType: MealType;
+  date: string;
+  time: string;
+  calories: number;
+}
+
+export interface MealLog {
+  date: string;
+  meals: Record<MealType, MealEntry[]>;
+}
