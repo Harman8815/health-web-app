@@ -2,6 +2,7 @@
 "use client";
 
 import { Trash2, Edit2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MealEntry } from "@/types/index";
@@ -44,12 +45,25 @@ export default function MealEntryItem({
             <span className="font-semibold text-gray-900 block">
               {entry.calories} kcal
             </span>
+            {entry.price && (
+              <span className="font-medium text-emerald-600 block">
+                ${entry.price.toFixed(2)}
+              </span>
+            )}
             <span className="text-xs text-gray-400">{entry.time}</span>
           </div>
         </div>
-        <p className="mt-1 text-xs text-gray-500">
-          {entry.mealType} • {entry.servingSize}g per serving
-        </p>
+        <div className="mt-1 flex items-center gap-2 text-xs">
+          <span className="text-gray-500">{entry.mealType}</span>
+          <span className="text-gray-500">
+            • {entry.servingSize}g per serving
+          </span>
+          {entry.priceTag && (
+            <Badge variant="outline" className="h-5 text-[10px]">
+              {entry.priceTag}
+            </Badge>
+          )}
+        </div>
       </div>
       <div className="flex items-center gap-2">
         <Button

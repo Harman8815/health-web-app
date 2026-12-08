@@ -115,13 +115,15 @@ const MOCK_ENTRIES: MealEntry[] = [
     id: "m1",
     foodId: "f3",
     foodName: "Chicken Breast",
-    quantity: 1.5,
+    quantity: 1,
     servingSize: 100,
     servingUnit: "g",
     mealType: "lunch",
     date: today,
     time: "12:30 PM",
-    calories: 248,
+    calories: 165,
+    price: 4.50,
+    priceTag: "Premium",
   },
   {
     id: "m2",
@@ -134,6 +136,8 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "12:30 PM",
     calories: 216,
+    price: 2.00,
+    priceTag: "Budget",
   },
   {
     id: "m3",
@@ -146,6 +150,8 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: today,
     time: "3:15 PM",
     calories: 95,
+    price: 1.25,
+    priceTag: "Standard",
   },
   {
     id: "m4",
@@ -158,6 +164,8 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "8:00 AM",
     calories: 105,
+    price: 0.75,
+    priceTag: "Budget",
   },
   {
     id: "m5",
@@ -170,6 +178,8 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "8:00 AM",
     calories: 100,
+    price: 2.50,
+    priceTag: "Standard",
   },
   {
     id: "m6",
@@ -182,6 +192,8 @@ const MOCK_ENTRIES: MealEntry[] = [
     date: yesterday,
     time: "7:00 PM",
     calories: 208,
+    price: 6.00,
+    priceTag: "Premium",
   },
 ];
 

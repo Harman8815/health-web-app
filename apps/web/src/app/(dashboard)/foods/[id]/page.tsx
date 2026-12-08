@@ -131,11 +131,14 @@ const LOREM_IPSUM =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";
 
 interface FoodDetailPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default function FoodDetailPage({ params }: FoodDetailPageProps) {
-  const food = MOCK_FOODS.find((f) => f.id === params.id);
+export default async function FoodDetailPage({
+  params,
+}: FoodDetailPageProps) {
+  const { id } = await params;
+  const food = MOCK_FOODS.find((f) => f.id === id);
 
   if (!food) {
     return (
