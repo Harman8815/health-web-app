@@ -28,6 +28,7 @@ const navigation = [
     items: [
       { label: "Health", href: "/health", icon: HeartPulse },
       { label: "Nutrition", href: "/nutrition", icon: Apple },
+      { label: "Foods", href: "/foods", icon: LayoutDashboard },
       { label: "Fitness", href: "/fitness", icon: Dumbbell },
       { label: "Activity", href: "/activity", icon: Activity },
     ],

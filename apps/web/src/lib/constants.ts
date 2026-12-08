@@ -7,6 +7,7 @@ export const NAV_LINKS = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Health", href: "/health" },
   { label: "Nutrition", href: "/nutrition" },
+  { label: "Foods", href: "/foods" },
   { label: "Fitness", href: "/fitness" },
   { label: "Activity", href: "/activity" },
   { label: "Analytics", href: "/analytics" },

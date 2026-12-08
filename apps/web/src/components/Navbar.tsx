@@ -5,6 +5,7 @@ const navLinks = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Health", href: "/health" },
   { label: "Nutrition", href: "/nutrition" },
+  { label: "Foods", href: "/foods" },
   { label: "Fitness", href: "/fitness" },
   { label: "Analytics", href: "/analytics" },
 ];
