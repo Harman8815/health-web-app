@@ -1,4 +1,4 @@
-"""wealth_app URL configuration."""
+"""health_app URL configuration."""
 
 from django.http import HttpResponse
 from django.urls import path

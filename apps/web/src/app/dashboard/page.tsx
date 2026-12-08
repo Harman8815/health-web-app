@@ -23,10 +23,10 @@ export default function Dashboard() {
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-semibold">
-                W
+                H
               </div>
               <span className="text-lg font-semibold text-foreground tracking-tight">
-                Wealth Dashboard
+                Health Dashboard
               </span>
             </div>
             <div className="flex items-center gap-4">

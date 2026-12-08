@@ -1,4 +1,4 @@
-"""wealth_api Django project settings."""
+"""health_api Django project settings."""
 
 import os
 from pathlib import Path
@@ -16,7 +16,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "wealth_app",
+    "health_app",
 ]
 
 MIDDLEWARE = [
@@ -29,7 +29,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "wealth_api.urls"
+ROOT_URLCONF = "health_api.urls"
 
 TEMPLATES = [
     {
@@ -46,7 +46,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "wealth_api.wsgi.application"
+WSGI_APPLICATION = "health_api.wsgi.application"
 
 DATABASES = {
     "default": {
