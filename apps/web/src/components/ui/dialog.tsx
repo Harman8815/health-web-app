@@ -20,13 +20,13 @@ export default function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-[60] flex items-center justify-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"
     >
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+        className="fixed inset-0 z-[59] bg-black/40 backdrop-blur-sm"
         onClick={() => onOpenChange(false)}
       />
       <div className="bg-white rounded-xl shadow-lg border border-gray-100 w-full max-w-md mx-4 p-6 animate-in fade-in slide-in-from-top-2 duration-300">
