@@ -1,8 +1,8 @@
-"""wealth_app app config."""
+"""health_app app config."""
 
 from django.apps import AppConfig
 
 
-class WealthAppConfig(AppConfig):
+class HealthAppConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "wealth_app"
+    name = "health_app"
