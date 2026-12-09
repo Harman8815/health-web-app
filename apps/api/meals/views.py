@@ -1,0 +1,234 @@
+"""Views for meal tracking CRUD, item editing, and daily meal history."""
+
+import uuid
+
+from django.db import transaction
+from django.db.models import F
+from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+
+from health_app.permissions import IsOwner
+from health_app.responses import success_response
+from meals.models import Meal, MealItem, MealType
+from meals.serializers import (
+    MealItemInputSerializer,
+    MealItemPatchSerializer,
+    MealReadSerializer,
+    MealWriteSerializer,
+)
+from nutrition.aggregators import get_daily_nutrition_totals
+from nutrition.views import parse_date_param
+
+
+def _parse_uuid_or_404(raw_id: str, message: str = "Resource not found.") -> uuid.UUID:
+    try:
+        return uuid.UUID(str(raw_id))
+    except (ValueError, TypeError) as exc:
+        raise NotFound(message) from exc
+
+
+def _get_owned_meal(request, meal_id: str) -> Meal:
+    parsed_id = _parse_uuid_or_404(meal_id, "Meal not found.")
+    meal = (
+        Meal.objects.filter(id=parsed_id, user=request.user)
+        .prefetch_related("items__food__category", "items__food__nutrition")
+        .first()
+    )
+    if meal is None:
+        raise NotFound("Meal not found.")
+    permission = IsOwner()
+    if not permission.has_object_permission(request, None, meal):
+        raise NotFound("Meal not found.")
+    return meal
+
+
+class MealListCreateView(APIView):
+    """List user's meals (with optional date/meal_type filters) or create a meal atomically."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = (
+            Meal.objects.filter(user=request.user)
+            .prefetch_related("items__food__category", "items__food__nutrition")
+            .order_by(
+                "-meal_date",
+                F("recorded_time").asc(nulls_last=True),
+                "created_at",
+                "id",
+            )
+        )
+
+        raw_date = request.query_params.get("date")
+        if raw_date is not None and raw_date.strip() != "":
+            parsed_date = parse_date_param(raw_date, default_today=False)
+            queryset = queryset.filter(meal_date=parsed_date)
+
+        raw_meal_type = request.query_params.get("meal_type")
+        if raw_meal_type is not None and raw_meal_type.strip() != "":
+            meal_type = raw_meal_type.strip().lower()
+            if meal_type not in MealType.values:
+                raise ValidationError(
+                    {
+                        "meal_type": [
+                            f"Invalid meal_type. Expected one of: {', '.join(MealType.values)}."
+                        ]
+                    }
+                )
+            queryset = queryset.filter(meal_type=meal_type)
+
+        serializer = MealReadSerializer(queryset, many=True)
+        return success_response(data=serializer.data)
+
+    def post(self, request):
+        serializer = MealWriteSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        meal = serializer.save()
+        return success_response(
+            data=MealReadSerializer(meal).data,
+            message="Meal logged successfully.",
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class DailyMealHistoryView(APIView):
+    """Return the authenticated user's meals and daily totals for a requested date."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        target_date = parse_date_param(request.query_params.get("date"), default_today=True)
+        meals = (
+            Meal.objects.filter(user=request.user, meal_date=target_date)
+            .prefetch_related("items__food__category", "items__food__nutrition")
+            .order_by(F("recorded_time").asc(nulls_last=True), "created_at", "id")
+        )
+        daily_summary = get_daily_nutrition_totals(request.user, target_date)
+        return success_response(
+            data={
+                "date": target_date.isoformat(),
+                "meals": MealReadSerializer(meals, many=True).data,
+                "daily_totals": daily_summary["totals"],
+            }
+        )
+
+
+class MealDetailView(APIView):
+    """Retrieve, update, or delete an owned meal."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, meal_id: str):
+        meal = _get_owned_meal(request, meal_id)
+        return success_response(data=MealReadSerializer(meal).data)
+
+    def put(self, request, meal_id: str):
+        meal = _get_owned_meal(request, meal_id)
+        serializer = MealWriteSerializer(
+            instance=meal,
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        updated_meal = serializer.save()
+        return success_response(
+            data=MealReadSerializer(updated_meal).data,
+            message="Meal updated successfully.",
+        )
+
+    def patch(self, request, meal_id: str):
+        meal = _get_owned_meal(request, meal_id)
+        serializer = MealWriteSerializer(
+            instance=meal,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        updated_meal = serializer.save()
+        return success_response(
+            data=MealReadSerializer(updated_meal).data,
+            message="Meal updated successfully.",
+        )
+
+    def delete(self, request, meal_id: str):
+        meal = _get_owned_meal(request, meal_id)
+        meal.delete()
+        return success_response(data=None, message="Meal deleted successfully.")
+
+
+class MealItemAddView(APIView):
+    """Add a new item to an existing owned meal."""
+
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, meal_id: str):
+        meal = _get_owned_meal(request, meal_id)
+        serializer = MealItemInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        MealItem.objects.create(
+            meal=meal,
+            food=data["food"],
+            quantity=data["quantity"],
+            serving_unit=data["serving_unit"],
+        )
+        refreshed = _get_owned_meal(request, meal_id)
+        return success_response(
+            data=MealReadSerializer(refreshed).data,
+            message="Meal item added successfully.",
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class MealItemDetailView(APIView):
+    """Update or remove an individual food item inside an owned meal."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _get_item(self, request, meal_id: str, item_id: str) -> tuple[Meal, MealItem]:
+        meal = _get_owned_meal(request, meal_id)
+        parsed_item_id = _parse_uuid_or_404(item_id, "Meal item not found.")
+        item = MealItem.objects.filter(id=parsed_item_id, meal=meal).first()
+        if item is None:
+            raise NotFound("Meal item not found.")
+        return meal, item
+
+    @transaction.atomic
+    def patch(self, request, meal_id: str, item_id: str):
+        _, item = self._get_item(request, meal_id, item_id)
+        serializer = MealItemPatchSerializer(instance=item, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        item.food = data["food"]
+        item.quantity = data["quantity"]
+        item.serving_unit = data["serving_unit"]
+        item.save()
+
+        refreshed = _get_owned_meal(request, meal_id)
+        return success_response(
+            data=MealReadSerializer(refreshed).data,
+            message="Meal item updated successfully.",
+        )
+
+    @transaction.atomic
+    def put(self, request, meal_id: str, item_id: str):
+        return self.patch(request, meal_id, item_id)
+
+    @transaction.atomic
+    def delete(self, request, meal_id: str, item_id: str):
+        meal, item = self._get_item(request, meal_id, item_id)
+        item.delete()
+        refreshed = _get_owned_meal(request, str(meal.id))
+        return success_response(
+            data=MealReadSerializer(refreshed).data,
+            message="Meal item removed successfully.",
+        )
